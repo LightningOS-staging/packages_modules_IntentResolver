@@ -305,7 +305,7 @@ public final class ChooserActionFactory implements ChooserContentPreviewUi.Actio
         String originalAction = originalIntent.getAction();
         if (Intent.ACTION_SEND.equals(originalAction)) {
             if (resolveIntent.getData() == null) {
-                Uri uri = resolveIntent.getParcelableExtra(Intent.EXTRA_STREAM);
+                Uri uri = resolveIntent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
                 if (uri != null) {
                     String mimeType = context.getContentResolver().getType(uri);
                     resolveIntent.setDataAndType(uri, mimeType);
@@ -329,7 +329,7 @@ public final class ChooserActionFactory implements ChooserContentPreviewUi.Actio
                 "",
                 resolveIntent);
         dri.getDisplayIconHolder().setDisplayIcon(
-                context.getDrawable(com.android.internal.R.drawable.ic_screenshot_edit));
+                context.getDrawable(R.drawable.ic_screenshot_edit));
         return dri;
     }
 

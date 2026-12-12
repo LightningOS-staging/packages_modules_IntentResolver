@@ -17,7 +17,6 @@
 package com.android.intentresolver;
 
 import static android.app.Activity.RESULT_OK;
-import static android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -25,6 +24,7 @@ import static androidx.test.espresso.action.ViewActions.longClick;
 import static androidx.test.espresso.action.ViewActions.swipeUp;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.hasSibling;
 import static androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -32,14 +32,12 @@ import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibilit
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_CHOOSER_TARGET;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_DEFAULT;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER;
 import static com.android.intentresolver.ChooserListAdapter.CALLER_TARGET_SCORE_BOOST;
 import static com.android.intentresolver.ChooserListAdapter.SHORTCUT_TARGET_SCORE_BOOST;
 import static com.android.intentresolver.MatcherUtils.first;
 import static com.android.intentresolver.TestUtils.createSendImageIntent;
+import static com.android.intentresolver.TestUtils.createSendTextIntent;
+import static com.android.intentresolver.TestUtils.createSendTextIntentWithPreview;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -54,6 +52,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -62,7 +61,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
-import android.app.usage.UsageStatsManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -269,7 +267,7 @@ public class ChooserActivityTest {
 
     @BindValue
     @PreferredImageEditor
-    final Optional<ComponentName> mPreferredImageEditor = Optional.ofNullable(null);
+    final Optional<ComponentName> mPreferredImageEditor = Optional.empty();
 
     /** Whether an AppPredictionService is available for use. */
     @BindValue
@@ -455,7 +453,7 @@ public class ChooserActivityTest {
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check((view, e) -> {
                     assertThat(view).isInstanceOf(TextView.class);
                     CharSequence text = ((TextView) view).getText();
@@ -468,7 +466,7 @@ public class ChooserActivityTest {
                             .hasLength(1);
                 });
 
-        onView(withId(com.android.internal.R.id.content_preview_text))
+        onView(withId(R.id.content_preview_text))
                 .check((view, e) -> {
                     assertThat(view).isInstanceOf(TextView.class);
                     CharSequence text = ((TextView) view).getText();
@@ -489,9 +487,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(not(isDisplayed())));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -504,11 +502,11 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(withText(previewTitle)));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -522,9 +520,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -541,9 +539,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(isDisplayed()));
     }
 
@@ -559,7 +557,7 @@ public class ChooserActivityTest {
         waitForIdle();
 
         assertThat(activity.getAdapter().getCount(), is(2));
-        onView(withId(com.android.internal.R.id.profile_button)).check(doesNotExist());
+        onView(withId(R.id.profile_button)).check(doesNotExist());
 
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
@@ -574,59 +572,73 @@ public class ChooserActivityTest {
         assertThat(chosen[0], is(toChoose));
     }
 
-    @Test @Ignore
+    @Test
     public void fourOptionsStackedIntoOneTarget() throws InterruptedException {
         Intent sendIntent = createSendTextIntent();
 
-        // create just enough targets to ensure the a-z list should be shown
-        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(1);
+        // create just enough targets to ensure the a-z list should be shown.
+        // we need > mMaxRankedTargets (5) total ungrouped targets.
+        List<ResolvedComponentInfo> resolvedComponentInfos =
+                createResolvedComponentsForTest(2);
 
         // next create 4 targets in a single app that should be stacked into a single target
-        String packageName = "xxx.yyy";
-        String appName = "aaa";
-        ComponentName cn = new ComponentName(packageName, appName);
-        Intent intent = new Intent("fakeIntent");
-        List<ResolvedComponentInfo> infosToStack = new ArrayList<>();
+        final String packageName = "pkg.org";
+        final String appName = "app";
+        final String activityPrefix = "act";
+        final ComponentName cn = new ComponentName(packageName, appName);
+        Intent targetIntent = new Intent(Intent.ACTION_SEND);
+        List<ResolvedComponentInfo> groupedTargets = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             ResolveInfo resolveInfo = ResolverDataProvider.createResolveInfo(i,
                     UserHandle.USER_CURRENT, PERSONAL_USER_HANDLE);
             resolveInfo.activityInfo.applicationInfo.name = appName;
             resolveInfo.activityInfo.applicationInfo.packageName = packageName;
             resolveInfo.activityInfo.packageName = packageName;
-            resolveInfo.activityInfo.name = "ccc" + i;
-            infosToStack.add(new ResolvedComponentInfo(cn, intent, resolveInfo));
+            resolveInfo.activityInfo.name = activityPrefix + i;
+            groupedTargets.add(new ResolvedComponentInfo(cn, targetIntent, resolveInfo));
         }
-        resolvedComponentInfos.addAll(infosToStack);
+        resolvedComponentInfos.addAll(groupedTargets);
 
         setupResolverControllers(resolvedComponentInfos);
 
-        final IChooserWrapper activity = (IChooserWrapper)
+        final IChooserWrapper activity =
                 mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
-        // expect 1 unique targets + 1 group + 4 ranked app targets
-        assertThat(activity.getAdapter().getCount(), is(6));
+        //expand the drawer
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
+        waitForIdle();
 
-        ResolveInfo[] chosen = new ResolveInfo[1];
+        // expect 5 ranked app targets + 3 a-z targets (2 unique + 1 group)
+        assertThat(activity.getAdapter().getCount(), is(8));
+
+        AtomicReference<ResolveInfo> selectedTarget = new AtomicReference<>();
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
-            chosen[0] = targetInfo.getResolveInfo();
+            selectedTarget.set(targetInfo.getResolveInfo());
             return true;
         };
 
-        onView(allOf(withText(appName), hasSibling(withText("")))).perform(click());
+        onView(withId(R.id.resolver_list))
+                .perform(RecyclerViewActions.actionOnItem(
+                        hasDescendant(allOf(withText(appName), hasSibling(withText("")))),
+                        click()));
         waitForIdle();
 
         // clicking will launch a dialog to choose the activity within the app
         onView(withText(appName)).check(matches(isDisplayed()));
-        int i = 0;
-        for (ResolvedComponentInfo rci: infosToStack) {
-            onView(withText("ccc" + i)).check(matches(isDisplayed()));
-            ++i;
+        for (int i = 0; i < groupedTargets.size(); i++) {
+            onView(withText(activityPrefix + i)).check(matches(isDisplayed()));
         }
+
+        onView(withText(activityPrefix + 0)).perform(click());
+        waitForIdle();
+
+        assertThat(selectedTarget.get()).isNotNull();
+        assertThat(selectedTarget.get()).isEqualTo(groupedTargets.get(0).getResolveInfoAt(0));
     }
 
     @Test @Ignore
-    public void updateChooserCountsAndModelAfterUserSelection() throws InterruptedException {
+    public void updateChooserCountsAndModelAfterUserSelection() {
         Intent sendIntent = createSendTextIntent();
         List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2);
 
@@ -635,7 +647,7 @@ public class ChooserActivityTest {
         final IChooserWrapper activity = (IChooserWrapper)
                 mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        UsageStatsManager usm = activity.getUsageStatsManager();
+        activity.getUsageStatsManager();
         verify(ChooserActivityOverrideData.getInstance().resolverListController, times(1))
                 .topK(any(List.class), anyInt());
         assertThat(activity.getIsSelected(), is(false));
@@ -664,19 +676,18 @@ public class ChooserActivityTest {
         Intent sendIntent = createSendTextIntent();
         final ChooserActivity activity =
                 mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
-        final IChooserWrapper wrapper = (IChooserWrapper) activity;
 
         waitForIdle();
         assertThat(activity.isFinishing(), is(false));
 
         onView(withId(android.R.id.empty)).check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.profile_pager)).check(matches(not(isDisplayed())));
+        onView(withId(R.id.profile_pager)).check(matches(not(isDisplayed())));
         // backward compatibility. looks like we finish when data is empty after package change
         assertThat(activity.isFinishing(), is(true));
     }
 
     @Test
-    public void autoLaunchSingleResult() throws InterruptedException {
+    public void autoLaunchSingleResult() {
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
             chosen[0] = targetInfo.getResolveInfo();
@@ -1090,7 +1101,7 @@ public class ChooserActivityTest {
         ClipDescription clipDescription = clipData.getDescription();
         assertThat("text/plain", is(clipDescription.getMimeType(0)));
 
-        assertEquals(mActivityRule.getActivityResult().getResultCode(), RESULT_OK);
+        assertEquals(RESULT_OK, mActivityRule.getActivityResult().getResultCode());
 
         dismissClipboardUi();
     }
@@ -1130,24 +1141,6 @@ public class ChooserActivityTest {
                 DEFAULT_TIMEOUT_MS);
     }
 
-    @Test
-    @Ignore
-    public void testNearbyShareLogging() throws Exception {
-        Intent sendIntent = createSendTextIntent();
-        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2);
-
-        setupResolverControllers(resolvedComponentInfos);
-
-        mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
-        waitForIdle();
-
-        onView(withId(com.android.internal.R.id.chooser_nearby_button))
-                .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.chooser_nearby_button)).perform(click());
-
-        // TODO(b/211669337): Determine the expected SHARESHEET_DIRECT_LOAD_COMPLETE events.
-    }
-
     @Test @Ignore
     public void testEditImageLogs() {
 
@@ -1162,8 +1155,8 @@ public class ChooserActivityTest {
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
-        onView(withId(com.android.internal.R.id.chooser_edit_button)).check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.chooser_edit_button)).perform(click());
+        onView(withId(com.android.intentresolver.R.id.edit)).check(matches(isDisplayed()));
+        onView(withId(com.android.intentresolver.R.id.edit)).perform(click());
 
         // TODO(b/211669337): Determine the expected SHARESHEET_DIRECT_LOAD_COMPLETE events.
     }
@@ -1552,7 +1545,6 @@ public class ChooserActivityTest {
                         /* previewType = */ CONTENT_PREVIEW_IMAGE));
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     public void testInteractiveSessionModeOnReported() {
         testInteractiveSessionModeReported(true);
@@ -1779,12 +1771,9 @@ public class ChooserActivityTest {
                         sendIntent);
         final ChooserListAdapter adapter = activity.getAdapter();
 
-        assertThat(adapter.getBaseScore(null, 0), is(CALLER_TARGET_SCORE_BOOST));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_DEFAULT), is(testBaseScore));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_CHOOSER_TARGET), is(testBaseScore));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE),
-                is(testBaseScore * SHORTCUT_TARGET_SCORE_BOOST));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER),
+        assertThat(adapter.getBaseScore(null, false), is(CALLER_TARGET_SCORE_BOOST));
+        assertThat(adapter.getBaseScore(testDri, false), is(testBaseScore));
+        assertThat(adapter.getBaseScore(testDri, true),
                 is(testBaseScore * SHORTCUT_TARGET_SCORE_BOOST));
     }
 
@@ -1818,7 +1807,6 @@ public class ChooserActivityTest {
                 is(resolvedComponentInfos.size()));
         List<ChooserTarget> serviceTargets = createDirectShareTargets(1, "");
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -1896,7 +1884,6 @@ public class ChooserActivityTest {
                 1,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2050,7 +2037,6 @@ public class ChooserActivityTest {
                 2,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2123,7 +2109,6 @@ public class ChooserActivityTest {
                 2,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2180,7 +2165,7 @@ public class ChooserActivityTest {
         // set caller-provided target
         Intent chooserIntent = Intent.createChooser(createSendTextIntent(), null);
         String callerTargetLabel = "Caller Target";
-        ChooserTarget[] targets = new ChooserTarget[] {
+        ChooserTarget[] targets = {
                 new ChooserTarget(
                         callerTargetLabel,
                         Icon.createWithBitmap(createBitmap()),
@@ -2211,7 +2196,6 @@ public class ChooserActivityTest {
                 appTargets.getValue().length,
                 is(resolvedComponentInfos.size()));
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[0],
                 new HashMap<>(),
@@ -2349,7 +2333,7 @@ public class ChooserActivityTest {
                                 .getContext().getResources().getConfiguration()));
 
         waitForIdle();
-        onView(withId(com.android.internal.R.id.resolver_list))
+        onView(withId(R.id.resolver_list))
                 .check(matches(withGridColumnCount(6)));
     }
 
@@ -2402,7 +2386,7 @@ public class ChooserActivityTest {
                                 "testInfo",
                                 sendIntent),
                         serviceTargets,
-                        TARGET_TYPE_CHOOSER_TARGET,
+                        /*isShortcutResult = */ false,
                         directShareToShortcutInfos,
                         /* directShareToAppTargets */ null)
         );
@@ -2553,7 +2537,7 @@ public class ChooserActivityTest {
         waitForIdle();
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
 
         onView(withText(R.string.resolver_cross_profile_blocked))
@@ -2575,7 +2559,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2597,7 +2581,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2629,7 +2613,7 @@ public class ChooserActivityTest {
         onView(withId(com.android.intentresolver.R.id.scrollable_image_preview))
                 .check(matches(isDisplayed()));
 
-        onView(withId(com.android.internal.R.id.contentPanel)).perform(swipeUp());
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
         waitForIdle();
 
         onView(withId(com.android.intentresolver.R.id.chooser_headline_row_container))
@@ -2656,7 +2640,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2679,7 +2663,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2704,7 +2688,7 @@ public class ChooserActivityTest {
         // timeout everywhere instead of introducing one to fix this particular test.
 
         assertThat(activity.getAdapter().getCount(), is(2));
-        onView(withId(com.android.internal.R.id.profile_button)).check(doesNotExist());
+        onView(withId(R.id.profile_button)).check(doesNotExist());
 
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
@@ -2758,7 +2742,6 @@ public class ChooserActivityTest {
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
                 // TODO: test another value as well
-                false,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2829,7 +2812,6 @@ public class ChooserActivityTest {
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
                 // TODO: test another value as well
-                false,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2883,8 +2865,7 @@ public class ChooserActivityTest {
 
         setupResolverControllers(resolvedComponentInfos);
 
-        final IChooserWrapper activity = (IChooserWrapper)
-                mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
+        mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
         onView(withId(com.android.internal.R.id.chooser_copy_button)).check(matches(isDisplayed()));
@@ -2905,8 +2886,7 @@ public class ChooserActivityTest {
         Intent sendIntent = createSendTextIntent();
         sendIntent.setType(TEST_MIME_TYPE);
 
-        final IChooserWrapper activity = (IChooserWrapper)
-                mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
+        mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -3008,7 +2988,7 @@ public class ChooserActivityTest {
         waitForIdle();
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
 
         onView(withText(R.string.resolver_cross_profile_blocked))
@@ -3033,7 +3013,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(chooserIntent);
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -3086,7 +3066,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         waitForIdle();
 
@@ -3185,14 +3165,6 @@ public class ChooserActivityTest {
         return ri;
     }
 
-    private Intent createSendTextIntent() {
-        Intent sendIntent = new Intent();
-        sendIntent.setAction(Intent.ACTION_SEND);
-        sendIntent.putExtra(Intent.EXTRA_TEXT, "testing intent sending");
-        sendIntent.setType("text/plain");
-        return sendIntent;
-    }
-
     private Uri createTestContentProviderUri(
             @Nullable String mimeType, @Nullable String streamType) {
         return createTestContentProviderUri(mimeType, streamType, 0);
@@ -3205,19 +3177,6 @@ public class ChooserActivityTest {
                 mimeType,
                 streamType == null ? new String[0] : new String[] { streamType },
                 streamTypeTimeout);
-    }
-
-    private Intent createSendTextIntentWithPreview(String title, Uri imageThumbnail) {
-        Intent sendIntent = new Intent();
-        sendIntent.setAction(Intent.ACTION_SEND);
-        sendIntent.putExtra(Intent.EXTRA_TEXT, "testing intent sending");
-        sendIntent.putExtra(Intent.EXTRA_TITLE, title);
-        if (imageThumbnail != null) {
-            ClipData.Item clipItem = new ClipData.Item(imageThumbnail);
-            sendIntent.setClipData(new ClipData("Clip Label", new String[]{"image/png"}, clipItem));
-        }
-
-        return sendIntent;
     }
 
     private Intent createSendUriIntentWithPreview(ArrayList<Uri> uris) {
@@ -3462,6 +3421,163 @@ public class ChooserActivityTest {
         ChooserActivityOverrideData.getInstance().resources = resources;
         doReturn(targetsPerRow).when(resources).getInteger(
                 R.integer.config_chooser_max_targets_per_row);
+    }
+
+    @Test
+    public void testGroupTargetSelection_withListUpdateWhileDialogIsShown()
+            throws InterruptedException {
+        Intent sendIntent = createSendTextIntent();
+
+        // create just enough targets to ensure the a-z list should be shown.
+        // we need > mMaxRankedTargets (5) total ungrouped targets.
+        List<ResolvedComponentInfo> resolvedComponentInfos =
+                createResolvedComponentsForTest(2);
+
+        // next create 4 targets in a single app that should be stacked into a single target
+        final String packageName = "pkg.org";
+        final String appName = "app";
+        final String activityPrefix = "act";
+        final ComponentName cn = new ComponentName(packageName, appName);
+        Intent targetIntent = new Intent(Intent.ACTION_SEND);
+        List<ResolvedComponentInfo> groupedTargets = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            ResolveInfo resolveInfo = ResolverDataProvider.createResolveInfo(
+                    i, UserHandle.USER_CURRENT, PERSONAL_USER_HANDLE);
+            resolveInfo.activityInfo.applicationInfo.name = appName;
+            resolveInfo.activityInfo.applicationInfo.packageName = packageName;
+            resolveInfo.activityInfo.packageName = packageName;
+            resolveInfo.activityInfo.name = activityPrefix + i;
+            groupedTargets.add(new ResolvedComponentInfo(cn, targetIntent, resolveInfo));
+        }
+        resolvedComponentInfos.addAll(groupedTargets);
+
+        setupResolverControllers(resolvedComponentInfos);
+
+        final IChooserWrapper activity =
+                mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
+        waitForIdle();
+
+        //expand the drawer
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
+        waitForIdle();
+
+        // expect 5 ranked app targets + 3 a-z targets (2 unique + 1 group)
+        assertThat(activity.getAdapter().getCount(), is(8));
+
+        AtomicReference<ResolveInfo> selectedTarget = new AtomicReference<>();
+        ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
+            selectedTarget.set(targetInfo.getResolveInfo());
+            return true;
+        };
+
+        onView(withId(R.id.resolver_list))
+                .perform(RecyclerViewActions.actionOnItem(
+                        hasDescendant(allOf(withText(appName), hasSibling(withText("")))),
+                        click()));
+        waitForIdle();
+
+        // clicking will launch a dialog to choose the activity within the app
+        onView(withText(appName)).check(matches(isDisplayed()));
+        for (int i = 0; i < groupedTargets.size(); i++) {
+            onView(withText(activityPrefix + i)).check(matches(isDisplayed()));
+        }
+
+        setupResolverControllers(createResolvedComponentsForTest(12));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            activity.handlePackagesChanged();
+        });
+        waitForIdle();
+
+        onView(withText(activityPrefix + 0)).perform(click());
+        waitForIdle();
+
+        assertThat(selectedTarget.get()).isNotNull();
+        assertThat(selectedTarget.get()).isEqualTo(groupedTargets.get(0).getResolveInfoAt(0));
+    }
+
+    @Test
+    public void testRecreationWithoutInitialSavedStateAccessDoesNotCrash() throws Throwable {
+        Intent sendIntent = createSendTextIntent();
+        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2);
+
+        ChooserListController personalController =
+                ChooserActivityOverrideData.getInstance().resolverListController;
+        when(personalController.getResolversForIntentAsUser(
+                anyBoolean(),
+                any(),
+                eq(PERSONAL_USER_HANDLE)))
+                .thenReturn(new ArrayList<>())
+                .thenReturn(new ArrayList<>(resolvedComponentInfos));
+
+        final ChooserWrapperActivity activity =
+                mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
+        waitForIdle();
+
+        assertThat(activity.getAdapter().getCount(), is(0));
+
+        mActivityRule.runOnUiThread(() -> activity.recreate());
+        waitForIdle();
+
+        onView(withText("activity_name0")).check(matches(isDisplayed()));
+        onView(withText("activity_name1")).check(matches(isDisplayed()));
+    }
+
+    @Test
+    public void invalidIntentWithChooserSession_notifiesOnClosedAndFinishes() throws Exception {
+        CountDownLatch closedLatch = new CountDownLatch(1);
+        IChooserControllerCallback sessionCallback = new IChooserControllerCallback.Stub() {
+            @Override
+            public void registerChooserController(IChooserController updater) {}
+
+            @Override
+            public void onBoundsChanged(Rect bounds, Rect defaultBounds) {}
+
+            @Override
+            public void onClosed() {
+                closedLatch.countDown();
+            }
+        };
+
+        Intent invalidChooserIntent = new Intent(Intent.ACTION_CHOOSER);
+        Bundle binderExtra = new Bundle();
+        binderExtra.putBinder(ChooserSession.EXTRA_CHOOSER_SESSION, sessionCallback.asBinder());
+        invalidChooserIntent.putExtras(binderExtra);
+
+        ChooserWrapperActivity activity = mActivityRule.launchActivity(invalidChooserIntent);
+        waitForIdle();
+
+        assertTrue(closedLatch.await(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertTrue(activity.isFinishing());
+    }
+
+    @Test
+    public void frpLockedWithChooserSession_notifiesOnClosedAndFinishes() throws Exception {
+        mGlobalSettings.putBoolean(Settings.Global.SECURE_FRP_MODE, true);
+        CountDownLatch closedLatch = new CountDownLatch(1);
+        IChooserControllerCallback sessionCallback = new IChooserControllerCallback.Stub() {
+            @Override
+            public void registerChooserController(IChooserController updater) {}
+
+            @Override
+            public void onBoundsChanged(Rect bounds, Rect defaultBounds) {}
+
+            @Override
+            public void onClosed() {
+                closedLatch.countDown();
+            }
+        };
+
+        Intent sendIntent = createSendTextIntent();
+        Intent chooserIntent = Intent.createChooser(sendIntent, "chooser test");
+        Bundle binderExtra = new Bundle();
+        binderExtra.putBinder(ChooserSession.EXTRA_CHOOSER_SESSION, sessionCallback.asBinder());
+        chooserIntent.putExtras(binderExtra);
+
+        ChooserWrapperActivity activity = mActivityRule.launchActivity(chooserIntent);
+        waitForIdle();
+
+        assertTrue(closedLatch.await(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertTrue(activity.isFinishing());
     }
 
     private SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>>

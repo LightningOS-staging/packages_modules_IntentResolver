@@ -20,7 +20,6 @@ import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTE
 import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTENT_PREVIEW_IMAGE;
 
 import android.content.res.Resources;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.util.PluralsMessageFormatter;
 import android.util.Size;
@@ -34,7 +33,6 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.android.intentresolver.R;
-import com.android.intentresolver.ui.FontStyles;
 import com.android.intentresolver.widget.ActionRow;
 import com.android.intentresolver.widget.ScrollableImagePreviewView;
 
@@ -120,6 +118,11 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         return displayInternal(layoutInflater, parent, headlineViewParent);
     }
 
+    @Override
+    public boolean isTextToggleShown() {
+        return mAllowTextToggle;
+    }
+
     public void updatePreviewMetadata(List<FileInfo> files) {
         boolean allImages = true;
         boolean allVideos = true;
@@ -148,7 +151,7 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         inflateHeadline(mHeadliveView);
 
         final ActionRow actionRow =
-                mContentPreviewView.findViewById(com.android.internal.R.id.chooser_action_row);
+                mContentPreviewView.findViewById(R.id.chooser_action_row);
         List<ActionRow.Action> actions = mActionFactory.createCustomActions();
         actionRow.setActions(actions);
 
@@ -221,8 +224,6 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
             View headlineView,
             ChooserContentPreviewUi.ActionFactory actionFactory) {
         final TextView textView = contentPreview.requireViewById(R.id.content_preview_text);
-        textView.setTypeface(
-                Typeface.create(FontStyles.GSF_LABEL_MEDIUM_BASELINE, Typeface.NORMAL));
         CheckBox includeText = headlineView.requireViewById(R.id.include_text_action);
         boolean isLink = HttpUriMatcher.isHttpUri(mText.toString());
         textView.setText(

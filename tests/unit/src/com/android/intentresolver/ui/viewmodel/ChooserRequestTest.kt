@@ -27,9 +27,12 @@ import android.content.Intent.EXTRA_INTENT
 import android.content.Intent.EXTRA_REFERRER
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.EXTRA_TITLE
+import android.content.Intent.URI_INTENT_SCHEME
 import android.net.Uri
 import android.os.Bundle
+import android.os.IBinder
 import android.platform.test.flag.junit.SetFlagsRule
+import android.service.chooser.ChooserSession.EXTRA_CHOOSER_SESSION
 import androidx.core.net.toUri
 import com.android.intentresolver.ContentTypeHint
 import com.android.intentresolver.data.model.ChooserRequest
@@ -38,9 +41,11 @@ import com.android.intentresolver.validation.Importance
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.NoValue
 import com.android.intentresolver.validation.Valid
+import com.android.intentresolver.validation.ValueIsWrongType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
 
 private fun createActivityModel(
     targetIntent: Intent?,
@@ -298,5 +303,52 @@ class ChooserRequestTest {
         val value = (result as Valid<ChooserRequest>).value
 
         assertThat(value.callerAllowsTextToggle).isFalse()
+    }
+
+    @Test
+    fun testRequest_withChooserSessionCallback_setsInteractiveSessionCallback() {
+        val binder = mock<IBinder>()
+        val model =
+            createActivityModel(targetIntent = Intent(ACTION_SEND)).apply {
+                intent.putExtra(EXTRA_CHOOSER_SESSION, binder)
+            }
+
+        val result = readChooserRequest(model)
+
+        assertThat(result).isInstanceOf(Valid::class.java)
+        val request = (result as Valid<ChooserRequest>).value
+        assertThat(request.interactiveSessionCallback?.asBinder()).isSameInstanceAs(binder)
+    }
+
+    @Test
+    fun testRequest_withInvalidChooserSessionType_handledGracefully() {
+        val model =
+            createActivityModel(targetIntent = Intent(ACTION_SEND)).apply {
+                intent.putExtra(EXTRA_CHOOSER_SESSION, "not_a_binder")
+            }
+
+        val result = readChooserRequest(model)
+
+        assertThat(result).isInstanceOf(Valid::class.java)
+        val request = (result as Valid<ChooserRequest>).value
+        assertThat(request.interactiveSessionCallback).isNull()
+    }
+
+    @Test
+    fun testRequest_extraIntentAsUri_isInvalid() {
+        val uri = Intent(ACTION_SEND).toUri(URI_INTENT_SCHEME).toUri()
+        val model =
+            createActivityModel(targetIntent = null).apply { intent.putExtra(EXTRA_INTENT, uri) }
+
+        val result = readChooserRequest(model)
+
+        assertThat(result).isInstanceOf(Invalid::class.java)
+        assertThat(
+                (result as Invalid<ChooserRequest>)
+                    .errors
+                    .filterIsInstance<ValueIsWrongType>()
+                    .filter { it.key == EXTRA_INTENT }
+            )
+            .isNotEmpty()
     }
 }

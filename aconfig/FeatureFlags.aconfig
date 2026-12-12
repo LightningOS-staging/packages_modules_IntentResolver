@@ -13,27 +13,10 @@ flag {
 }
 
 flag {
-  name: "fix_resolver_drawer_layout_dismiss"
+  name: "tap_share_notification"
   namespace: "intentresolver"
-  description: "Enable fixed ResolverDrawerLayout dismiss logic."
-  bug: "452963194"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "shareousel_scroll_offscreen_selections"
-  namespace: "intentresolver"
-  description: "Whether to scroll items onscreen when they are partially offscreen and selected/unselected."
-  bug: "351883537"
-}
-
-flag {
-  name: "shareousel_selection_shrink"
-  namespace: "intentresolver"
-  description: "Whether to shrink Shareousel items when they are selected."
-  bug: "361792274"
+  description: "Whether to show Tap-to-Share education notification."
+  bug: "461778971"
 }
 
 flag {
@@ -41,4 +24,21 @@ flag {
   namespace: "intentresolver"
   description: "Enable sticky value for include link checkbox in share sheet."
   bug: "459772076"
+}
+
+flag {
+  name: "app_targets_peek_out"
+  namespace: "intentresolver"
+  description: "Let all app targets row peek out to have more visibility"
+  bug: "502533282"
+}
+
+flag {
+  name: "fix_reported_bounds_rect"
+  namespace: "intentresolver"
+  description: "Fix interactive chooser bounds reporting."
+  bug: "524212106"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

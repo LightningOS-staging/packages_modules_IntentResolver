@@ -27,7 +27,7 @@ import com.android.intentresolver.ResolverDataProvider.createActivityInfo
 import com.android.intentresolver.ResolverDataProvider.createResolvedComponentInfo
 import com.android.intentresolver.icons.TargetDataLoader
 import com.android.intentresolver.logging.FakeEventLog
-import com.android.intentresolver.util.TestExecutor
+import com.android.intentresolver.util.concurrent.TestExecutor
 import com.android.internal.logging.InstanceId
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -109,7 +109,7 @@ class ChooserListAdapterDataTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         assertThat(testSubject.displayResolveInfoCount).isEqualTo(0)
@@ -159,7 +159,7 @@ class ChooserListAdapterDataTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         assertThat(testSubject.displayResolveInfoCount).isEqualTo(0)

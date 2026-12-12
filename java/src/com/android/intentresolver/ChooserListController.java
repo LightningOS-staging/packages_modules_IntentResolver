@@ -25,12 +25,12 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Trace;
-import android.os.UserHandle;
 
 import androidx.annotation.WorkerThread;
 
 import com.android.intentresolver.data.model.ChooserRequest;
 import com.android.intentresolver.model.AbstractResolverComparator;
+import com.android.internal.app.IntentForwarderActivity;
 
 import java.util.List;
 
@@ -48,17 +48,14 @@ public class ChooserListController extends ResolverListController {
             @Nullable CharSequence chooserTitle,
             int launchedFromUid,
             AbstractResolverComparator resolverComparator,
-            UserHandle queryIntentsAsUser,
             SharedPreferences pinnedComponents,
             int rankedGroupSize) {
         super(
                 context,
                 pm,
                 chooserRequest.getTargetIntent(),
-                chooserRequest.getReferrerPackage(),
                 launchedFromUid,
                 resolverComparator,
-                queryIntentsAsUser,
                 /*shouldGetActivityMetadata =*/ true);
         mRequest = chooserRequest;
         mChooserTitle = chooserTitle;

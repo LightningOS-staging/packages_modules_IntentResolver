@@ -33,7 +33,6 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 
 import com.android.intentresolver.ResolvedComponentInfo;
-import com.android.intentresolver.ResolverActivity;
 import com.android.intentresolver.ResolverListController;
 import com.android.intentresolver.chooser.TargetInfo;
 import com.android.intentresolver.logging.EventLog;
@@ -46,8 +45,6 @@ import java.util.Map;
 
 /**
  * Used to sort resolved activities in {@link ResolverListController}.
- *
- * @hide
  */
 public abstract class AbstractResolverComparator implements Comparator<ResolvedComponentInfo> {
 

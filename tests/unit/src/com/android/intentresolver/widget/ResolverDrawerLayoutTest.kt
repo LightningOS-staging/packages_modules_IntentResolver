@@ -22,9 +22,9 @@ import android.os.Message
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER
 import android.view.HandlerActionQueue
 import android.view.View
+import androidx.test.annotation.UiThreadTest
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.intentresolver.Flags
@@ -39,6 +39,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
+@UiThreadTest
 class ResolverDrawerLayoutTest {
     @get:Rule val flagRule = SetFlagsRule()
 
@@ -55,7 +56,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is more than the drawer height and enough space left above the
      * drawer.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightConstraintByDrawerHeight() {
         val collapsibleHeight =
@@ -76,7 +76,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is less than the drawer height and enough space left above the
      * drawer.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightIsNotConstraint() {
         val collapsibleHeight =
@@ -97,7 +96,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is less than the drawer height and not enough space left above the
      * drawer. Collapsible height is reduced but no more than the collapsibleHeightReserved value.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightConstraintByTopSpace() {
         val collapsibleHeight =
@@ -118,7 +116,6 @@ class ResolverDrawerLayoutTest {
      * The space above the drawer left by the minimum uncollapsed height is less than the reserved
      * top space. Collapsible height is reduced by the collapsibleHeightReserved value.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_reservedTopSpaceConstraintByMinimumUncollapsedHeight() {
         val collapsibleHeight =
@@ -184,7 +181,6 @@ class ResolverDrawerLayoutTest {
         layout.onRestoreInstanceState(View.BaseSavedState.EMPTY_STATE)
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun onLayout_whenRestoredToExpanded_remainsExpanded() {
         // Add a child to make it collapsible.
@@ -211,7 +207,6 @@ class ResolverDrawerLayoutTest {
         assertThat(layout.isExpanded).isTrue()
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun onLayout_whenRestoredToCollapsed_remainsCollapsed() {
         // Add a child to make it collapsible.
@@ -331,7 +326,6 @@ class ResolverDrawerLayoutTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_RESOLVER_DRAWER_LAYOUT_DISMISS)
     fun dismiss_noScrollingNeeded_callbackGetsInvoked() {
         val onDismissListener = mock<ResolverDrawerLayout.OnDismissedListener>()
         val layout = ResolverDrawerLayout(context)
@@ -351,6 +345,100 @@ class ResolverDrawerLayoutTest {
         assumeTrue(layout.runPending())
 
         verify(onDismissListener) { 1 * { onDismissed() } }
+    }
+
+    /**
+     * Verifies that when the dismiss animation is running, the collapse offset is not constrained.
+     * This allows the drawer to slide off-screen.
+     */
+    @Test
+    fun performDrag_whenDismissing_offsetIsNotConstrained() {
+        // GIVEN a layout that is being dismissed.
+        // The layout must be laid out for the constraint logic path to be considered.
+        layout.layout(0, 0, 500, 1500)
+
+        // We use reflection to set the internal state to simulate this scenario.
+        setInternalState(
+            heightUsed = 1000,
+            collapsibleHeight = 200,
+            collapseOffset = 200f,
+            dismissOnScrollerFinished = true
+        )
+
+        // WHEN a drag is performed that would push the offset beyond the collapsible height.
+        invokePerformDrag(100f) // Drag down by 100px.
+
+        // THEN the collapse offset is updated beyond the collapsible height,
+        // indicating the constraint was correctly ignored due to the dismiss flag.
+        assertThat(getCollapseOffset()).isEqualTo(300f)
+    }
+
+    /**
+     * Verifies that when not dismissing, the collapse offset is constrained by the collapsible
+     * height.
+     */
+    @Test
+    fun performDrag_whenNotDismissing_offsetIsConstrained() {
+        // GIVEN a layout that is not being dismissed.
+        // The layout must be laid out for the constraint logic path to be considered.
+        layout.layout(0, 0, 500, 1500)
+
+        // We use reflection to set the internal state to simulate this scenario.
+        setInternalState(
+            heightUsed = 1000,
+            collapsibleHeight = 200,
+            collapseOffset = 200f,
+            dismissOnScrollerFinished = false
+        )
+
+        // WHEN a drag is performed that would push the offset beyond the collapsible height.
+        invokePerformDrag(100f) // Drag down by 100px.
+
+        // THEN the collapse offset is capped at the collapsible height.
+        assertThat(getCollapseOffset()).isEqualTo(200f)
+    }
+
+    private fun setInternalState(
+        heightUsed: Int,
+        collapsibleHeight: Int,
+        collapseOffset: Float,
+        dismissOnScrollerFinished: Boolean
+    ) {
+        val heightUsedField = ResolverDrawerLayout::class.java.getDeclaredField("mHeightUsed")
+        heightUsedField.isAccessible = true
+        heightUsedField.setInt(layout, heightUsed)
+
+        val collapsibleHeightField =
+            ResolverDrawerLayout::class.java.getDeclaredField("mCollapsibleHeight")
+        collapsibleHeightField.isAccessible = true
+        collapsibleHeightField.setInt(layout, collapsibleHeight)
+
+        val collapseOffsetField =
+            ResolverDrawerLayout::class.java.getDeclaredField("mCollapseOffset")
+        collapseOffsetField.isAccessible = true
+        collapseOffsetField.setFloat(layout, collapseOffset)
+
+        val dismissOnScrollerFinishedField =
+            ResolverDrawerLayout::class.java.getDeclaredField("mDismissOnScrollerFinished")
+        dismissOnScrollerFinishedField.isAccessible = true
+        dismissOnScrollerFinishedField.setBoolean(layout, dismissOnScrollerFinished)
+    }
+
+    private fun invokePerformDrag(dy: Float) {
+        val performDragMethod =
+            ResolverDrawerLayout::class.java.getDeclaredMethod(
+                "performDrag",
+                Float::class.javaPrimitiveType
+            )
+        performDragMethod.isAccessible = true
+        performDragMethod.invoke(layout, dy)
+    }
+
+    private fun getCollapseOffset(): Float {
+        val collapseOffsetField =
+            ResolverDrawerLayout::class.java.getDeclaredField("mCollapseOffset")
+        collapseOffsetField.isAccessible = true
+        return collapseOffsetField.getFloat(layout)
     }
 
     private fun ResolverDrawerLayout.setCollapseOffsetForTest(value: Float) {

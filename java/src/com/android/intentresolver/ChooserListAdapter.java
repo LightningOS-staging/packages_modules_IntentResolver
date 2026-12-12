@@ -16,9 +16,6 @@
 
 package com.android.intentresolver;
 
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER;
-
 import android.app.ActivityManager;
 import android.app.prediction.AppTarget;
 import android.content.ComponentName;
@@ -60,6 +57,8 @@ import com.android.internal.config.sysui.SystemUiDeviceConfigFlags;
 
 import com.google.common.collect.ImmutableList;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -67,9 +66,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class ChooserListAdapter extends ResolverListAdapter {
+public class ChooserListAdapter extends ResolverListAdapter implements ChooserListAdapterContract {
 
     private static final String TAG = "ChooserListAdapter";
 
@@ -109,6 +109,8 @@ public class ChooserListAdapter extends ResolverListAdapter {
     private final ItemRevealAnimationTracker mAnimationTracker = new ItemRevealAnimationTracker();
     private final Executor mBgExecutor;
     private final Executor mMainExecutor;
+    private final AppTargetLoader mAppTargetLoader =
+            new AppTargetLoader(super.getAppTargetLoader());
 
     /**
      * Indicates whether the app targets are ready. The flag is reset in
@@ -227,7 +229,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 targetDataLoader,
                 bgExecutor,
                 mainExecutor);
-        setAppTargetPredicate(this::shouldAddResolveInfo);
+        mAppTargetLoader.setAppTargetPredicate(this::shouldAddResolveInfo);
         mMaxRankedTargets = maxRankedTargets;
         mReferrerFillInIntent = referrerFillInIntent;
 
@@ -308,12 +310,21 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * @return {@code true} if the app targets are ready.
      */
+    @Override
     public final boolean areAppTargetsReady() {
         return mAppTargetsReady;
     }
 
+    @Override
     public final boolean isInitialAppTargetLoad() {
         return mIsInitialAppTargetLoad;
+    }
+
+    /**
+     * Returns whether there are targets to load in alpha targets row.
+     */
+    public boolean hasAlphaTargets() {
+        return (getCallerTargetCount() + getDisplayResolveInfoCount()) > mMaxRankedTargets;
     }
 
     private void markAppTargetsLoaded() {
@@ -324,6 +335,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Set the enabled state for all targets.
      */
+    @Override
     public void setTargetsEnabled(boolean isEnabled) {
         if (mTargetsEnabled != isEnabled) {
             mTargetsEnabled = isEnabled;
@@ -334,6 +346,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Set the enabled state for direct targets.
      */
+    @Override
     public void setDirectTargetsEnabled(boolean isEnabled) {
         if (mDirectTargetsEnabled != isEnabled) {
             mDirectTargetsEnabled = isEnabled;
@@ -343,18 +356,9 @@ public class ChooserListAdapter extends ResolverListAdapter {
         }
     }
 
+    @Override
     public void setAnimateItems(boolean animateItems) {
         mAnimateItems = animateItems;
-    }
-
-    @Override
-    public boolean rebuildList(boolean doPostProcessing) {
-        mAnimationTracker.reset();
-        mSortedList.clear();
-        mAppTargetsReady = false;
-        boolean result = super.rebuildList(doPostProcessing);
-        notifyDataSetChanged();
-        return result;
     }
 
     private void createPlaceHolders() {
@@ -365,7 +369,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
     @Override
-    View onCreateView(ViewGroup parent) {
+    protected View onCreateView(ViewGroup parent) {
         return mInflater.inflate(R.layout.chooser_grid_item_hover, parent, false);
     }
 
@@ -409,24 +413,18 @@ public class ChooserListAdapter extends ResolverListAdapter {
                     Objects.requireNonNullElse(rInfo == null ? null : rInfo.getDisplayLabel(), "");
             String contentDescription =
                     String.join(" ", info.getDisplayLabel(), extendedInfo, appName);
-            if (info.isPinned()) {
-                contentDescription = String.join(
-                    ". ",
-                    contentDescription,
-                    mContext.getResources().getString(R.string.pinned));
-            }
             updateContentDescription(holder, contentDescription);
+            if (info.isPinned()) {
+                holder.itemView.setStateDescription(
+                        mContext.getResources().getString(R.string.pinned));
+            }
             if (!info.hasDisplayIcon()) {
                 loadDirectShareIcon((SelectableTargetInfo) info);
             }
         } else if (info.isDisplayResolveInfo()) {
             if (info.isPinned()) {
-                updateContentDescription(
-                        holder,
-                        String.join(
-                                ". ",
-                                info.getDisplayLabel(),
-                                mContext.getResources().getString(R.string.pinned)));
+                holder.itemView.setStateDescription(
+                        mContext.getResources().getString(R.string.pinned));
             }
             DisplayResolveInfo dri = (DisplayResolveInfo) info;
             if (!dri.hasDisplayIcon()) {
@@ -518,6 +516,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Group application targets
      */
+    @Override
     public void updateAlphabeticalList(boolean rebuildComplete, Runnable onCompleted) {
         if (getDisplayResolveInfoCount() == 0) {
             Log.d(TAG, "getDisplayResolveInfoCount() == 0");
@@ -613,6 +612,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
 
+    @Override
     public int getCallerTargetCount() {
         return mCallerTargets.size();
     }
@@ -620,6 +620,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Filter out placeholders and non-selectable service targets
      */
+    @Override
     public int getSelectableServiceTargetCount() {
         int count = 0;
         for (TargetInfo info : mServiceTargets) {
@@ -636,6 +637,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 || Intent.ACTION_SEND_MULTIPLE.equals(action);
     }
 
+    @Override
     public int getServiceTargetCount() {
         if (hasSendAction(getTargetIntent()) && !ActivityManager.isLowRamDeviceStatic()) {
             return Math.min(mServiceTargets.size(), mMaxRankedTargets);
@@ -644,6 +646,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
         return 0;
     }
 
+    @Override
     public int getAlphaTargetCount() {
         int groupedCount = mSortedList.size();
         int ungroupedCount = mCallerTargets.size() + getDisplayResolveInfoCount();
@@ -653,12 +656,14 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Fetch ranked app target count
      */
+    @Override
     public int getRankedTargetCount() {
         int spacesAvailable = mMaxRankedTargets - getCallerTargetCount();
         return Math.min(spacesAvailable, super.getCount());
     }
 
     /** Get all the {@link DisplayResolveInfo} data for our targets. */
+    @Override
     public DisplayResolveInfo[] getDisplayResolveInfos() {
         int size = getDisplayResolveInfoCount();
         DisplayResolveInfo[] resolvedTargets = new DisplayResolveInfo[size];
@@ -668,6 +673,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
         return resolvedTargets;
     }
 
+    @Override
     public int getPositionTargetType(int position) {
         int offset = 0;
 
@@ -761,6 +767,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Fetch surfaced direct share target info
      */
+    @Override
     public List<TargetInfo> getSurfacedTargetInfo() {
         return mServiceTargets.subList(0,
                 Math.min(mMaxRankedTargets, getSelectableServiceTargetCount()));
@@ -771,21 +778,21 @@ public class ChooserListAdapter extends ResolverListAdapter {
      * Evaluate targets for inclusion in the direct share area. May not be included
      * if score is too low.
      */
-    public void addServiceResults(
+    @Override
+    public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             List<ChooserTarget> targets,
-            int targetType,
+            boolean isShortcutResult,
             Map<ChooserTarget, ShortcutInfo> directShareToShortcutInfos,
             Map<ChooserTarget, AppTarget> directShareToAppTargets) {
         // Avoid inserting any potentially late results.
         if (isDirectTargetRowEmptyState()) {
-            return;
+            Log.d(TAG, "Direct target row is locked to the empty state.");
+            return 0;
         }
-        boolean isShortcutResult = targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-        boolean isUpdated = mShortcutSelectionLogic.addServiceResults(
+        int addedCount = mShortcutSelectionLogic.addServiceResults(
                 origTarget,
-                getBaseScore(origTarget, targetType),
+                getBaseScore(origTarget, isShortcutResult),
                 targets,
                 isShortcutResult,
                 directShareToShortcutInfos,
@@ -795,14 +802,16 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 mReferrerFillInIntent,
                 mMaxRankedTargets,
                 mServiceTargets);
-        if (isUpdated) {
+        if (addedCount > 0) {
             notifyDataSetChanged();
         }
+        return addedCount;
     }
 
     /**
      * Copy direct targets from another ChooserListAdapter instance
      */
+    @Override
     public void copyDirectTargetsFrom(ChooserListAdapter adapter) {
         if (adapter.isDirectTargetRowEmptyState()) {
             return;
@@ -815,6 +824,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Reset direct targets
      */
+    @Override
     public void resetDirectTargets() {
         createPlaceHolders();
         notifyDataSetChanged();
@@ -833,24 +843,20 @@ public class ChooserListAdapter extends ResolverListAdapter {
      *   <li>Legacy direct share targets
      * </ol>
      */
-    public float getBaseScore(
-            DisplayResolveInfo target,
-            int targetType) {
+    @Override
+    public float getBaseScore(DisplayResolveInfo target, boolean isShortcutResult) {
         if (target == null) {
             return CALLER_TARGET_SCORE_BOOST;
         }
-        float score = super.getScore(target);
-        if (targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE) {
-            return score * SHORTCUT_TARGET_SCORE_BOOST;
-        }
-        return score;
+        float score = mAppTargetLoader.getScore(target);
+        return isShortcutResult ? score * SHORTCUT_TARGET_SCORE_BOOST : score;
     }
 
     /**
      * Calling this marks service target loading complete, and will attempt to no longer
      * update the direct share area.
      */
+    @Override
     public void completeServiceTargetLoading() {
         mServiceTargets.removeIf(o -> o.isPlaceHolderTargetInfo());
         if (mServiceTargets.isEmpty()) {
@@ -865,6 +871,73 @@ public class ChooserListAdapter extends ResolverListAdapter {
     protected void onComponentsSorted(boolean doPostProcessing) {
         if (doPostProcessing) {
             notifyDataSetChanged();
+        }
+    }
+
+    @Override
+    public ChooserAppTargetLoader getAppTargetLoader() {
+        return mAppTargetLoader;
+    }
+
+    private class AppTargetLoader implements ChooserAppTargetLoader {
+        private final ResolverAppTargetLoader mResolverAppTargetLoader;
+
+        AppTargetLoader(ResolverAppTargetLoader resolverAppTargetLoader) {
+            mResolverAppTargetLoader = resolverAppTargetLoader;
+        }
+
+        @Override
+        public boolean rebuildList(boolean doPostProcessing) {
+            mAnimationTracker.reset();
+            mSortedList.clear();
+            mAppTargetsReady = false;
+            boolean result = mResolverAppTargetLoader.rebuildList(doPostProcessing);
+            notifyDataSetChanged();
+            return result;
+        }
+
+        @Override
+        public float getScore(@NotNull DisplayResolveInfo target) {
+            return mResolverAppTargetLoader.getScore(target);
+        }
+
+        @Override
+        public void updateModel(@NotNull TargetInfo targetInfo) {
+            mResolverAppTargetLoader.updateModel(targetInfo);
+        }
+
+        @Override
+        public void updateChooserCounts(
+                @NotNull String packageName,
+                @NotNull String action,
+                @NotNull UserHandle userHandle) {
+            mResolverAppTargetLoader.updateChooserCounts(packageName, action, userHandle);
+        }
+
+        @Override
+        public void destroy() {
+            mResolverAppTargetLoader.destroy();
+        }
+
+        @Override
+        @NotNull
+        public ResolverListController getListController() {
+            return mResolverAppTargetLoader.getListController();
+        }
+
+        @Override
+        public void setAppTargetPredicate(@NotNull Predicate<DisplayResolveInfo> predicate) {
+            mResolverAppTargetLoader.setAppTargetPredicate(predicate);
+        }
+
+        @Override
+        public void setCallback(@NotNull ResolverAppTargetLoaderCallback callback) {
+            mResolverAppTargetLoader.setCallback(callback);
+        }
+
+        @Override
+        public void resetCallback() {
+            mResolverAppTargetLoader.resetCallback();
         }
     }
 }

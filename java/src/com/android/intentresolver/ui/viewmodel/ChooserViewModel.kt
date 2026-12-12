@@ -17,7 +17,6 @@ package com.android.intentresolver.ui.viewmodel
 
 import android.content.ContentInterface
 import android.os.Bundle
-import android.service.chooser.Flags.interactiveChooser
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -35,6 +34,7 @@ import com.android.intentresolver.domain.saveUpdates
 import com.android.intentresolver.inject.Background
 import com.android.intentresolver.interactive.domain.interactor.InteractiveSessionInteractor
 import com.android.intentresolver.shared.model.ActivityModel
+import com.android.intentresolver.tapsharing.ITapShareController
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.Valid
 import com.android.intentresolver.validation.ValidationResult
@@ -71,6 +71,7 @@ constructor(
     val imageLoader: ImageLoader,
     private val interactiveSessionInteractorLazy: Lazy<InteractiveSessionInteractor>,
     private val selectionRepository: Lazy<ChooserSelectionRepository>,
+    private val lazyTapShareController: Lazy<ITapShareController>,
 ) : ViewModel() {
 
     /** Parcelable-only references provided from the creating Activity */
@@ -83,6 +84,9 @@ constructor(
         viewModelScope.launch(bgDispatcher) { fetchPreviewsInteractor.get().activate() }
         shareouselViewModelProvider.get()
     }
+
+    val tapShareController: ITapShareController
+        get() = lazyTapShareController.get()
 
     /* Whether include link checkbox is checked */
     var isTextIncluded: Boolean
@@ -128,9 +132,7 @@ constructor(
                             ?.saveUpdates(result)
                     }
                 }
-                if (interactiveChooser()) {
-                    viewModelScope.launch(bgDispatcher) { interactiveSessionInteractor.activate() }
-                }
+                viewModelScope.launch(bgDispatcher) { interactiveSessionInteractor.activate() }
             }
         }
     }

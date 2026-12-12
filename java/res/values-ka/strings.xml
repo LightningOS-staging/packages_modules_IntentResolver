@@ -74,7 +74,7 @@
     <string name="image_preview_a11y_description" msgid="297102643932491797">"სურათის წინასწარი ვერსიის მინიატურა"</string>
     <string name="video_preview_a11y_description" msgid="683440858811095990">"ვიდეოს წინასწარი ვერსიის მინიატურა"</string>
     <string name="file_preview_a11y_description" msgid="7397224827802410602">"ფაილის წინასწარი ვერსიის მინიატურა"</string>
-    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"ვერ იძებნება რეკომენდებული ადამიანები, რომლებთანაც გაზიარება შეიძლება"</string>
+    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"გაზიარებისთვის რეკომენდებული პირები ვერ იძებნება."</string>
     <string name="usb_device_resolve_prompt_warn" msgid="4254493957548169620">"ამ აპს არ აქვს მინიჭებული ჩაწერის ნებართვა, მაგრამ შეუძლია ჩაიწეროს აუდიო ამ USB მოწყობილობის მეშვეობით."</string>
     <string name="resolver_personal_tab" msgid="1381052735324320565">"პირადი"</string>
     <string name="resolver_work_tab" msgid="3588325717455216412">"სამსახური"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ტექსტის კოპირება"</string>
     <string name="copy_link" msgid="3822142723771306592">"ბმულის კოპირება"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"დახურვა"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"შეეხეთ მყისიერად გასაზიარებლად"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"გადაფარეთ ორივე ტელეფონის ზედა ნაწილი, სანამ არ განათდება. &lt;a href=&gt;მუშაობის პრინციპი&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"დახურვა"</string>
 </resources>

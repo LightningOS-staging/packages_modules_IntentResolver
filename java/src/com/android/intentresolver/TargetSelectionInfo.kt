@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 The Android Open Source Project
+ * Copyright 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,9 +14,13 @@
  * limitations under the License.
  */
 
-@file:JvmName("FontStyles")
+package com.android.intentresolver
 
-package com.android.intentresolver.ui
+import com.android.intentresolver.chooser.TargetInfo
 
-const val GSF_LABEL_MEDIUM_BASELINE = "variable-label-medium"
-const val GSF_BODY_SMALL_BASELINE = "variable-body-small"
+data class TargetSelectionInfo(
+    val targetInfo: TargetInfo,
+    val targetType: Int,
+    val position: Int,
+    val directTargetAlsoRanked: Int,
+)

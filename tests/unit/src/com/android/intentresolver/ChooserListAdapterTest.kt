@@ -16,6 +16,7 @@
 
 package com.android.intentresolver
 
+import android.R
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,7 +35,6 @@ import com.android.intentresolver.chooser.TargetInfo
 import com.android.intentresolver.icons.TargetDataLoader
 import com.android.intentresolver.logging.EventLogImpl
 import com.android.intentresolver.widget.BadgeTextView
-import com.android.internal.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -155,7 +155,8 @@ class ChooserListAdapterTest {
         val targetInfo = createSelectableTargetInfo(true)
         testSubject.onBindView(view, targetInfo, 0)
 
-        assertThat(view.contentDescription).isEqualTo("$targetLabel  $appLabel. Pinned")
+        assertThat(view.contentDescription).isEqualTo("$targetLabel  $appLabel")
+        assertThat(view.stateDescription).isEqualTo("Pinned")
     }
 
     @Test
@@ -166,7 +167,7 @@ class ChooserListAdapterTest {
         val targetInfo = createDisplayResolveInfo(isPinned = true)
         testSubject.onBindView(view, targetInfo, 0)
 
-        assertThat(view.contentDescription).isEqualTo("$appLabel. Pinned")
+        assertThat(view.stateDescription).isEqualTo("Pinned")
     }
 
     private fun createSelectableTargetInfo(isPinned: Boolean = false): TargetInfo {

@@ -17,8 +17,6 @@
 package com.android.intentresolver.chooser;
 
 
-import static android.security.Flags.preventIntentRedirect;
-
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.prediction.AppTarget;
@@ -41,7 +39,6 @@ import androidx.annotation.Nullable;
 
 import com.android.intentresolver.ChooserListAdapter;
 import com.android.intentresolver.ChooserRefinementManager;
-import com.android.intentresolver.ResolverActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,16 +139,6 @@ public interface TargetInfo {
      * @return true if the start completed successfully
      */
     boolean startAsCaller(Activity activity, Bundle options, int userId);
-
-    /**
-     * Start the activity referenced by this target as a given user.
-     *
-     * @param activity calling activity performing the launch
-     * @param options ActivityOptions bundle
-     * @param user handle for the user to start the activity as
-     * @return true if the start completed successfully
-     */
-    boolean startAsUser(Activity activity, Bundle options, UserHandle user);
 
     /**
      * Return the ResolveInfo about how and why this target matched the original query
@@ -473,7 +460,6 @@ public interface TargetInfo {
      * @param intent the intent's creatorToken needs to up refreshed.
      */
     static void refreshIntentCreatorToken(Intent intent) {
-        if (!preventIntentRedirect()) return;
         try {
             intent.setCreatorToken(ActivityManager.getService().refreshIntentCreatorToken(
                     intent.cloneForCreatorToken()));

@@ -16,75 +16,52 @@
 
 package com.android.intentresolver.tapsharing
 
-import android.app.Activity
-import android.content.ComponentName
+import android.content.Context
 import android.service.chooser.Flags.tapToShare
-import android.provider.Settings.Secure.TAP_EVENT_SERVICE_COMPONENT
-import android.provider.Settings.Secure.TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT
-import com.android.intentresolver.inject.ActivityOwned
-import com.android.intentresolver.platform.SecureSettings
+import com.android.intentresolver.data.repository.ActivityModelRepository
+import com.android.intentresolver.data.repository.ChooserRequestRepository
+import com.android.intentresolver.domain.interactor.UserInteractor
 import com.android.intentresolver.inject.Background
+import com.android.intentresolver.inject.ViewModelOwned
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ActivityComponent
-import dagger.hilt.android.scopes.ActivityScoped
-import javax.inject.Qualifier
+import dagger.hilt.android.components.ViewModelComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ViewModelScoped
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-
-/** Dagger qualifier for identifying the tap event service ComponentName. */
-@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME)
-annotation class TapEventService
-
-/** Dagger qualifier for identifying the fulfillment activity ComponentName. */
-@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME)
-annotation class TapShareFulfillmentActivity
+import kotlinx.coroutines.plus
 
 @Module
-@InstallIn(ActivityComponent::class)
+@InstallIn(ViewModelComponent::class)
 object TapShareModule {
-
     @Provides
-    @ActivityScoped
-    @TapEventService
-    fun provideTapEventServiceComponent(settings: SecureSettings): ComponentName? =
-        settings.getStringOrNull(TAP_EVENT_SERVICE_COMPONENT)
-            ?.let(ComponentName::unflattenFromString)
-
-    @Provides
-    @ActivityScoped
-    @TapShareFulfillmentActivity
-    fun provideTapShareFulfillmentActivityComponent(settings: SecureSettings): ComponentName? =
-        settings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT)
-            ?.let(ComponentName::unflattenFromString)
-
-    @Provides
-    @ActivityScoped
-    fun provideTapEventServiceConnector(
-        @TapEventService tapEventService: ComponentName?
-    ): TapEventServiceConnector = TapEventServiceConnector(tapEventService)
-
-    @Provides
-    @ActivityScoped
+    @ViewModelScoped
     fun provideTapShareController(
-        activity: Activity,
-        @TapEventService tapEventService: ComponentName?,
-        @TapShareFulfillmentActivity tapShareFulfillmentActivity: ComponentName?,
-        @ActivityOwned activityScope: CoroutineScope,
-        connector: TapEventServiceConnector,
-        @Background ioDispatcher: CoroutineDispatcher
+        @ApplicationContext context: Context,
+        @ViewModelOwned scope: CoroutineScope,
+        @Background bgDispatcher: CoroutineDispatcher,
+        componentsInteractor: Lazy<TapShareComponentsInteractor>,
+        connector: Lazy<TapEventServiceConnector>,
+        activityModelRepository: Lazy<ActivityModelRepository>,
+        chooserRequestRepository: Lazy<ChooserRequestRepository>,
+        tapShareNotificationRepo: Lazy<TapShareNotificationRepository>,
+        userInteractor: Lazy<UserInteractor>,
     ): ITapShareController =
-        if (!tapToShare() || tapEventService == null || tapShareFulfillmentActivity == null) {
+        if (!tapToShare()) {
             NoOpTapShareController
         } else {
             TapShareController(
-                activity,
-                tapShareFulfillmentActivity,
-                tapEventService,
-                connector,
-                activityScope,
-                ioDispatcher
+                context,
+                scope + bgDispatcher,
+                componentsInteractor.get(),
+                connector.get(),
+                activityModelRepository.get(),
+                chooserRequestRepository.get(),
+                tapShareNotificationRepo.get(),
+                userInteractor.get(),
             )
         }
 }

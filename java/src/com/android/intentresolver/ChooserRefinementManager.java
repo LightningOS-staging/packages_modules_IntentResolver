@@ -78,7 +78,6 @@ public final class ChooserRefinementManager extends ViewModel {
      * A token for the completion of a refinement process that can be consumed exactly once.
      */
     public static class RefinementCompletion {
-        private TargetInfo mTargetInfo;
         private boolean mConsumed;
         private final RefinementType mType;
 
@@ -334,10 +333,13 @@ public final class ChooserRefinementManager extends ViewModel {
                 Log.w(TAG, "Canceling refinement on unrecognized result code " + resultCode);
             } else if (resultData == null) {
                 Log.e(TAG, "RefinementResultReceiver received null resultData; canceling");
-            } else if (!(resultData.getParcelable(Intent.EXTRA_INTENT) instanceof Intent)) {
-                Log.e(TAG, "No valid Intent.EXTRA_INTENT in 'OK' refinement result data");
             } else {
-                return resultData.getParcelable(Intent.EXTRA_INTENT, Intent.class);
+                Intent refinedIntent = resultData.getParcelable(Intent.EXTRA_INTENT, Intent.class);
+                if (refinedIntent == null) {
+                    Log.e(TAG, "No valid Intent.EXTRA_INTENT in 'OK' refinement result data");
+                } else {
+                    return refinedIntent;
+                }
             }
             return null;
         }

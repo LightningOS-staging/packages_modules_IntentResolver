@@ -24,7 +24,6 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.os.Bundle;
-import android.os.UserHandle;
 import android.service.chooser.ChooserTarget;
 import android.util.HashedStringCache;
 
@@ -42,8 +41,6 @@ import java.util.List;
  * creating a new instance (e.g., via {@link ImmutableTargetInfo#toBuilder()}).
  */
 public final class ImmutableTargetInfo implements TargetInfo {
-    private static final String TAG = "TargetInfo";
-
     /** Delegate interface to implement {@link TargetInfo#getHashedTargetIdForMetrics}. */
     public interface TargetHashProvider {
         /** Request a hash for the specified {@code target}. */
@@ -60,14 +57,6 @@ public final class ImmutableTargetInfo implements TargetInfo {
          * @return true if the target was launched successfully.
          */
         boolean startAsCaller(TargetInfo target, Activity activity, Bundle options, int userId);
-
-        /**
-         * Request that the delegate use the {@link Activity#startActivityAsUser} API to launch the
-         * specified {@code target}.
-         *
-         * @return true if the target was launched successfully.
-         */
-        boolean startAsUser(TargetInfo target, Activity activity, Bundle options, UserHandle user);
     }
 
     enum LegacyTargetType {
@@ -464,12 +453,6 @@ public final class ImmutableTargetInfo implements TargetInfo {
     public boolean startAsCaller(Activity activity, Bundle options, int userId) {
         // TODO: make sure that the component name is set in all cases
         return mActivityStarter.startAsCaller(this, activity, options, userId);
-    }
-
-    @Override
-    public boolean startAsUser(Activity activity, Bundle options, UserHandle user) {
-        // TODO: make sure that the component name is set in all cases
-        return mActivityStarter.startAsUser(this, activity, options, user);
     }
 
     @Override

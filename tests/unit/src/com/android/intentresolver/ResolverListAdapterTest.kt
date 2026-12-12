@@ -27,7 +27,7 @@ import android.view.LayoutInflater
 import com.android.intentresolver.ResolverDataProvider.createActivityInfo
 import com.android.intentresolver.ResolverListAdapter.ResolverListCommunicator
 import com.android.intentresolver.icons.TargetDataLoader
-import com.android.intentresolver.util.TestExecutor
+import com.android.intentresolver.util.concurrent.TestExecutor
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
@@ -96,7 +96,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
@@ -138,7 +138,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(0)
@@ -179,7 +179,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
@@ -222,11 +222,10 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
-        // we don't reset placeholder count
         assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.filteredItem).isNull()
@@ -291,7 +290,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - (if (useLayoutWithDefaults) 1 else 0)
@@ -307,8 +306,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isEqualTo(hasLastChosen)
         if (hasLastChosen) {
             assertThat(testSubject.count).isEqualTo(resolvedTargets.size - 1)
@@ -357,7 +355,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -372,8 +370,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
         assertThat(testSubject.filteredItem).isNull()
@@ -416,7 +413,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(1)
@@ -470,7 +467,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -520,11 +517,10 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
         assertThat(testSubject.count).isEqualTo(1)
         assertThat(testSubject.getItem(0)?.resolveInfo)
             .isEqualTo(resolvedTargets[0].getResolveInfoAt(0))
@@ -574,7 +570,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -620,11 +616,10 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
         assertThat(testSubject.count).isEqualTo(1)
         assertThat(testSubject.getItem(0)?.resolveInfo)
             .isEqualTo(resolvedTargets[0].getResolveInfoAt(0))
@@ -667,7 +662,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -683,8 +678,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size + initialIntents.size)
         assertThat(testSubject.getItem(0)?.targetIntent?.component)
@@ -733,7 +727,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -749,8 +743,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
         assertThat(testSubject.getItem(0)?.targetIntent?.component)
@@ -784,7 +777,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         verify(communicator).onPostListReady(testSubject, doPostProcessing, true)
     }
@@ -823,7 +816,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -867,7 +860,7 @@ class ResolverListAdapterTest {
                 queuedCallbacksExecutor,
             )
         val doPostProcessing = false
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         // Finish all the background work (enqueueing both the "partial" and "complete" progress
         // callbacks) before dequeueing either callback.
@@ -919,7 +912,7 @@ class ResolverListAdapterTest {
                 queuedCallbacksExecutor,
             )
         val doPostProcessing = false
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         // Finish all the background work (enqueueing both the "partial" and "complete" progress
         // callbacks) before dequeueing either callback.
@@ -965,11 +958,11 @@ class ResolverListAdapterTest {
         val doPostProcessing = true
 
         // Set a predicate to filter out the second package.
-        testSubject.setAppTargetPredicate { dri ->
+        testSubject.getAppTargetLoader().setAppTargetPredicate { dri ->
             dri.resolveInfo.activityInfo.packageName != PKG_NAME_TWO
         }
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
         backgroundExecutor.runUntilIdle()
 
         // Verify that one target was filtered out from the display list.
@@ -979,6 +972,70 @@ class ResolverListAdapterTest {
 
         // Verify that the unfiltered list remains unchanged.
         assertThat(testSubject.unfilteredResolveList).containsExactlyElementsIn(resolvedTargets)
+    }
+
+    @Test
+    fun rebuildList_overlappingRequests_supersededRequestIsIgnored() {
+        val targetsFirst =
+            createResolvedComponents(
+                ComponentName(PKG_NAME, CLASS_NAME),
+                ComponentName(PKG_NAME_TWO, CLASS_NAME),
+            )
+        val targetsSecond =
+            createResolvedComponents(
+                ComponentName(PKG_NAME_THREE, CLASS_NAME),
+                ComponentName(PKG_NAME, CLASS_NAME),
+            )
+
+        resolverListController.stub {
+            on { filterIneligibleActivities(any(), any()) } doReturn null
+            on { filterLowPriority(any(), any()) } doReturn null
+            on { getResolversForIntentAsUser(true, payloadIntents, userHandle) } doReturn
+                ArrayList(targetsFirst)
+        }
+
+        val testSubject =
+            ResolverListAdapter(
+                context,
+                payloadIntents,
+                /*initialIntents=*/ null,
+                /*rList=*/ null,
+                /*filterLastUsed=*/ false,
+                resolverListController,
+                userHandle,
+                targetIntent,
+                resolverListCommunicator,
+                /*initialIntentsUserSpace=*/ userHandle,
+                targetDataLoader,
+                backgroundExecutor,
+                immediateExecutor,
+            )
+
+        // Trigger first rebuild request
+        testSubject.getAppTargetLoader().rebuildList(/* doPostProcessing= */ true)
+
+        // Update controller to return targetsSecond for the subsequent rebuild call
+        whenever(
+                resolverListController.getResolversForIntentAsUser(
+                    eq(true),
+                    eq(payloadIntents),
+                    eq(userHandle),
+                )
+            )
+            .thenReturn(ArrayList(targetsSecond))
+
+        // Trigger second rebuild request before backgroundExecutor completes the first request
+        testSubject.getAppTargetLoader().rebuildList(/* doPostProcessing= */ true)
+
+        // Run all pending background sorting tasks
+        backgroundExecutor.runUntilIdle()
+
+        // Verify that only the second rebuild request result is presented in the display list
+        assertThat(testSubject.count).isEqualTo(2)
+        assertThat(testSubject.getDisplayResolveInfo(0).resolveInfo.activityInfo.packageName)
+            .isEqualTo(PKG_NAME_THREE)
+        assertThat(testSubject.getDisplayResolveInfo(1).resolveInfo.activityInfo.packageName)
+            .isEqualTo(PKG_NAME)
     }
 
     private fun createResolvedComponents(
